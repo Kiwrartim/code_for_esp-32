@@ -1,0 +1,89 @@
+#include <Arduino.h>
+#include <DHT.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+const int SCREEN_WIDTH = 128;
+const int SCREEN_HEIGHT = 64;
+const int DHT_PIN = 4;
+const int LDR_PIN = 34;
+const int ledPin_red = 25;
+const int ledPin_blue = 27;  
+const int ledPin_green = 26;  
+int light = 0;
+float t = 0.0;
+float h = 0.0;
+float f = 0.0;
+
+
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
+DHT dht(DHT_PIN, DHT11);
+
+unsigned long lastDht = 0;
+unsigned long lastLdr = 0;
+unsigned long lastdis = 0;
+unsigned long lastled = 0;
+
+void setup() {
+  Serial.begin(115200);
+  ledcAttach(ledPin_red, 5000, 8);
+  ledcAttach(ledPin_blue, 5000, 8);
+  ledcAttach(ledPin_green, 5000, 8);
+  dht.begin();
+  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+    Serial.println("OLED not found");
+    while (true);
+  }
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(0,0);
+  display.println("Hello ESP32");
+  display.display();
+}
+
+void loop() {
+  unsigned long now = millis();
+
+  if (now - lastLdr >= 200) {
+    lastLdr = now;
+    light = analogRead(LDR_PIN);
+  }
+
+  if (now - lastDht >= 2000) {
+    lastDht = now;
+    t = dht.readTemperature();
+    h = dht.readHumidity();
+  }
+
+  if(now - lastled >= 500){
+    lastled = now;
+    float tc = constrain(t, 20.0f, 35.0f);
+    float m = (tc - 20.0f) / (35.0f - 20.0f);
+    if(!(isnan(m))){f = m;}
+    ledcWrite(ledPin_red, 150*(f));
+    ledcWrite(ledPin_blue, 255*(1-f));
+  }
+
+
+  if(now - lastdis >=500){
+    lastdis = now;
+    display.clearDisplay();
+    display.setTextSize(1.5);
+    display.setTextColor(SSD1306_WHITE);
+    display.setCursor(0,0);
+    if (isnan(t) || isnan(h)) {
+      display.println("DHT Read Failed");
+    }
+    else{
+      display.println("Temp: "+String(t)+"C");
+      display.println("Humidity: "+String(h)+"%");
+    }
+    if(light == 4095){
+      display.println("Dark");
+    }
+    else{
+      display.println("Bright");
+    }
+    display.display();
+}
