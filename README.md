@@ -13,10 +13,6 @@ All projects in this repository are built and flashed using **Visual Studio Code
 * **Framework / Extension:** PlatformIO / Arduino
 * **Language:** C / C++
 
-## Repository Structure
-* `/rgb-flicker` — Controls three RGB LEDs to flicker through different color states.
-* `/[next-project]` — **
-
 ## How to Use These Projects
 1. **Clone the repository:**
    ```bash
